@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
     Zap,
     Activity,
-    Map as MapIcon,
     AlertTriangle,
     Cpu,
     BarChart,
@@ -20,10 +19,17 @@ const initialTransactions = [
 const MissionControl = () => {
     const [stressIndex, setStressIndex] = useState(24);
     const [isSimulating, setIsSimulating] = useState(false);
-    const [transactions, setTransactions] = useState(initialTransactions);
+    const [transactions] = useState(initialTransactions);
 
-    const simulateOversupply = () => {
+    const simulateOversupply = async () => {
         setIsSimulating(true);
+        window.dispatchEvent(new CustomEvent('oc-notification', { detail: 'CRITICAL: Oversupply Event Detected. Rerouting Trucks...' }));
+        try {
+            await fetch('http://localhost:5000/api/simulation/trigger', { method: 'POST' });
+        } catch (e) {
+            console.error("Simulation trigger failed", e);
+        }
+
         let interval = setInterval(() => {
             setStressIndex(prev => {
                 if (prev >= 85) {
@@ -59,6 +65,7 @@ const MissionControl = () => {
                     </button>
                     <button
                         onClick={simulateOversupply}
+                        disabled={isSimulating}
                         className="glow-pulse"
                         style={{
                             background: stressIndex > 60 ? '#ef4444' : 'var(--accent-orange)',
@@ -69,10 +76,12 @@ const MissionControl = () => {
                             fontSize: '0.9rem',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '0.5rem'
+                            gap: '0.5rem',
+                            opacity: isSimulating ? 0.6 : 1,
+                            cursor: isSimulating ? 'not-allowed' : 'pointer'
                         }}
                     >
-                        <AlertTriangle size={16} /> Simulate Oversupply Event
+                        <AlertTriangle size={16} /> {isSimulating ? 'System Rerouting...' : 'Simulate Oversupply Event'}
                     </button>
                 </div>
             </header>
@@ -167,7 +176,7 @@ const MissionControl = () => {
                         </h3>
                         <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '15px' }}>
                             {transactions.map(tx => (
-                                <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', pb: '10px' }}>
+                                <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', paddingBottom: '10px' }}>
                                     <div>
                                         <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-orange)' }}>{tx.type}</p>
                                         <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{tx.id}</p>

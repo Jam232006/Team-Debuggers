@@ -5,8 +5,10 @@ import {
     Wallet,
     Rocket,
     Settings,
-    ShieldCheck
+    ShieldCheck,
+    LogOut
 } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 
 interface SidebarProps {
     activeTab: string;
@@ -14,6 +16,8 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ activeTab, setActiveTab }: SidebarProps) => {
+    const { logout, user } = useAuth()
+
     const menuItems = [
         { id: 'farmer', label: 'Farmer Portal', icon: LayoutDashboard },
         { id: 'buyer', label: 'Buyer Market', icon: ShoppingBag },
@@ -90,6 +94,16 @@ const Sidebar = ({ activeTab, setActiveTab }: SidebarProps) => {
             </nav>
 
             <div style={{ marginTop: 'auto' }}>
+                <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                   <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--accent-orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>
+                       {user?.name?.charAt(0) || 'U'}
+                   </div>
+                   <div style={{ flex: 1, overflow: 'hidden' }}>
+                       <p style={{ fontSize: '0.85rem', fontWeight: 600, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{user?.name || 'User'}</p>
+                       <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{user?.role === 'buyer' ? 'Buyer' : 'Farmer'}</p>
+                   </div>
+                </div>
+
                 <div className="glass" style={{ padding: '1rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                         <ShieldCheck size={14} color="#10b981" />
@@ -99,17 +113,35 @@ const Sidebar = ({ activeTab, setActiveTab }: SidebarProps) => {
                         Polygon Mumbai Connected
                     </p>
                 </div>
-                <button style={{
-                    marginTop: '1.5rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.9rem'
-                }}>
-                    <Settings size={18} />
-                    Settings
-                </button>
+                
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem' }}>
+                    <button style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        color: 'var(--text-secondary)',
+                        fontSize: '0.9rem'
+                    }}>
+                        <Settings size={18} />
+                        Settings
+                    </button>
+
+                    <button 
+                        onClick={() => {
+                            logout();
+                            setActiveTab('landing');
+                        }}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            color: '#ef4444',
+                            fontSize: '0.9rem'
+                        }}>
+                        <LogOut size={18} />
+                        Logout
+                    </button>
+                </div>
             </div>
         </aside>
     )

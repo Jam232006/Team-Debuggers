@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
     Search,
@@ -12,16 +12,43 @@ import {
     CreditCard
 } from 'lucide-react'
 
-const lots = [
-    { id: 1, origin: 'Wardha, MH', qty: '4.2 Tons', grade: 'A', price: '45,000', trust: 98, img: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=300&q=80' },
-    { id: 2, origin: 'Nagpur, MH', qty: '8.5 Tons', grade: 'B+', price: '41,200', trust: 94, img: 'https://images.unsplash.com/photo-1594481073801-443b7bac78fd?auto=format&fit=crop&w=300&q=80' },
-    { id: 3, origin: 'Amravati, MH', qty: '2.8 Tons', grade: 'A', price: '46,500', trust: 99, img: 'https://images.unsplash.com/photo-1582979512210-99b6a53386f9?auto=format&fit=crop&w=300&q=80' },
-    { id: 4, origin: 'Yavatmal, MH', qty: '12.0 Tons', grade: 'B', price: '38,900', trust: 88, img: 'https://images.unsplash.com/photo-1557800636-894a64c1696f?auto=format&fit=crop&w=300&q=80' },
-];
-
 const BuyerDashboard = () => {
+    const [lots, setLots] = useState<any[]>([]);
     const [selectedLot, setSelectedLot] = useState<any>(null);
     const [showEscrowModal, setShowEscrowModal] = useState(false);
+
+    useEffect(() => {
+        const fetchProduce = async () => {
+            try {
+                const res = await fetch('http://localhost:5000/api/buyer/produce');
+                const data = await res.json();
+                if(res.ok && data.length > 0) {
+                   setLots(data.map((item: any) => ({
+                       id: item._id,
+                       origin: item.location || 'Maharashtra',
+                       qty: `${item.quantity} kg`,
+                       grade: item.aiGrade || 'A',
+                       price: item.pricePerKg,
+                       trust: item.farmerId?.trustScore || 100,
+                       img: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=300&q=80',
+                       farmerId: item.farmerId?._id
+                   })));
+                } else {
+                    // Fallback demo data if backend is empty
+                    setLots([
+                        { id: 1, origin: 'Wardha, MH', qty: '4.2 Tons', grade: 'A', price: '45,000', trust: 98, img: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=300&q=80' },
+                        { id: 2, origin: 'Nagpur, MH', qty: '8.5 Tons', grade: 'B+', price: '41,200', trust: 94, img: 'https://images.unsplash.com/photo-1594481073801-443b7bac78fd?auto=format&fit=crop&w=300&q=80' },
+                    ]);
+                }
+            } catch (err) {
+                 setLots([
+                    { id: 1, origin: 'Wardha, MH', qty: '4.2 Tons', grade: 'A', price: '45,000', trust: 98, img: 'https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=300&q=80' },
+                    { id: 2, origin: 'Nagpur, MH', qty: '8.5 Tons', grade: 'B+', price: '41,200', trust: 94, img: 'https://images.unsplash.com/photo-1594481073801-443b7bac78fd?auto=format&fit=crop&w=300&q=80' },
+                ]);
+            }
+        };
+        fetchProduce();
+    }, []);
 
     return (
         <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
@@ -264,7 +291,22 @@ const BuyerDashboard = () => {
                                     Cancel
                                 </button>
                                 <button
-                                    onClick={() => {
+                                    onClick={async () => {
+                                        try {
+                                             const token = localStorage.getItem('token');
+                                             if (token && selectedLot?.id) {
+                                                await fetch(`http://localhost:5000/api/buyer/buy/${selectedLot.id}`, {
+                                                    method: 'POST',
+                                                    headers: {
+                                                        'Content-Type': 'application/json',
+                                                        'x-auth-token': token
+                                                    }
+                                                });
+                                             }
+                                        } catch (e) {
+                                            console.error("Buy error", e);
+                                        }
+
                                         alert('MetaMask Opening... Calling OrangeEscrow.deposit()');
                                         setShowEscrowModal(false);
                                         setSelectedLot(null);

@@ -32,15 +32,60 @@ const data = [
 const FarmerDashboard = () => {
     const [step, setStep] = useState(1); // 1: Upload, 2: Grading, 3: Deal, 4: Escrow
     const [isUploading, setIsUploading] = useState(false);
+    const [aiData, setAiData] = useState<{ quality: string, confidence: string, estimatedValue: number } | null>(null);
+    const [marketData, setMarketData] = useState<{ predictedPrice: number, trend: string, bestMarket: string } | null>(null);
 
     const nextStep = () => setStep(s => s + 1);
 
-    const handleUpload = () => {
+    const handleUpload = async () => {
         setIsUploading(true);
-        setTimeout(() => {
+        try {
+            // Mock AI Grade API Call
+            const gradeRes = await fetch('http://localhost:5000/api/ai/grade', { method: 'POST' });
+            const gradeData = await gradeRes.json();
+            setAiData(gradeData);
+
+            // Mock Market Prediction API Call
+            const predictRes = await fetch('http://localhost:5000/api/ai/predict', { method: 'POST' });
+            const predictData = await predictRes.json();
+            setMarketData(predictData);
+
+            setStep(2);
+        } catch (error) {
+            console.error("AI Error:", error);
+            // Fallback for demo if backend is not running
+            setAiData({ quality: 'Grade A', confidence: '98.4', estimatedValue: 44.5 });
+            setMarketData({ predictedPrice: 46, trend: 'Up', bestMarket: 'Nagpur APMC Market' });
+            setStep(2);
+        } finally {
             setIsUploading(false);
-            nextStep();
-        }, 2000);
+        }
+    };
+
+    const handleAcceptDeal = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            if(token) {
+                 await fetch('http://localhost:5000/api/farmer/produce', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify({
+                        name: 'Oranges',
+                        quantity: 1000,
+                        pricePerKg: aiData?.estimatedValue || 45,
+                        location: 'Farm Hub',
+                        aiGrade: aiData?.quality || 'Grade A',
+                        marketSuggestion: marketData?.bestMarket || 'Nagpur APMC Market'
+                    })
+                });
+            }
+        } catch (error) {
+            console.error(error);
+        }
+        nextStep();
     };
 
     return (
@@ -121,12 +166,12 @@ const FarmerDashboard = () => {
                                 }} />
                                 <div style={{ flex: 1 }}>
                                     <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Detected Quality</p>
-                                    <p style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--accent-orange)' }}>Grade A</p>
-                                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Confidence: 98.4%</p>
+                                    <p style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--accent-orange)' }}>{aiData?.quality || 'Grade A'}</p>
+                                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Confidence: {aiData?.confidence || '98.4'}%</p>
                                 </div>
                                 <div style={{ textAlign: 'right' }}>
                                     <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Estimated Value</p>
-                                    <p style={{ fontSize: '1.5rem', fontWeight: 700 }}>₹44.50 / kg</p>
+                                    <p style={{ fontSize: '1.5rem', fontWeight: 700 }}>₹{aiData?.estimatedValue || 44.50} / kg</p>
                                 </div>
                             </div>
                         </motion.div>
@@ -139,11 +184,11 @@ const FarmerDashboard = () => {
                             </h3>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <div>
-                                    <p style={{ fontWeight: 600, fontSize: '1.1rem' }}>Nagpur APMC Market</p>
-                                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>High Demand | 120km away</p>
+                                    <p style={{ fontWeight: 600, fontSize: '1.1rem' }}>{marketData?.bestMarket || 'Nagpur APMC Market'}</p>
+                                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Predicted Price: ₹{marketData?.predictedPrice || 46} | Trend: {marketData?.trend || 'Up'}</p>
                                 </div>
                                 <button
-                                    onClick={nextStep}
+                                    onClick={handleAcceptDeal}
                                     className="glow-pulse"
                                     style={{
                                         background: 'var(--accent-orange)',
@@ -183,7 +228,7 @@ const FarmerDashboard = () => {
                             {step === 3 && (
                                 <div style={{ marginTop: '2.5rem', padding: '1.5rem', background: 'rgba(255,107,0,0.05)', borderRadius: '12px', border: '1px dashed var(--accent-orange)' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <p style={{ fontSize: '0.9rem' }}>Funds Locked in Smart Contract: <b>₹44,500.00</b></p>
+                                        <p style={{ fontSize: '0.9rem' }}>Funds Locked in Smart Contract: <b>₹{(aiData?.estimatedValue || 45) * 1000}</b></p>
                                         <button onClick={nextStep} style={{ color: 'var(--accent-orange)', fontWeight: 600, fontSize: '0.9rem' }}>Confirm Delivery</button>
                                     </div>
                                 </div>
@@ -237,6 +282,43 @@ const FarmerDashboard = () => {
                         <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'center', marginTop: '1rem' }}>
                             Market Stress Index: <b>Low (12.4%)</b> - Safe to sell.
                         </p>
+                    </div>
+
+                    <div className="glass" style={{ padding: '1.5rem' }}>
+                        <h3 style={{ fontSize: '1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <TrendingUp size={18} color="#10b981" /> Profit Optimizer
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                                <span style={{ color: 'var(--text-secondary)' }}>Market A Price</span>
+                                <span>₹46.00</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                                <span style={{ color: 'var(--text-secondary)' }}>Transport Cost</span>
+                                <span style={{ color: '#ef4444' }}>-₹2.50</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                                <span style={{ color: 'var(--text-secondary)' }}>Spoilage Risk</span>
+                                <span style={{ color: '#f59e0b' }}>-₹1.20</span>
+                            </div>
+                            <div style={{ height: '1px', background: 'var(--glass-border)' }} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                                <span>Net Profit/kg</span>
+                                <span style={{ color: '#10b981' }}>₹42.30</span>
+                            </div>
+                            <div style={{ 
+                                marginTop: '0.5rem',
+                                padding: '0.5rem',
+                                background: 'rgba(16, 185, 129, 0.1)',
+                                borderRadius: '6px',
+                                border: '1px solid rgba(16, 185, 129, 0.2)',
+                                fontSize: '0.75rem',
+                                textAlign: 'center',
+                                color: '#10b981'
+                            }}>
+                                Best option identified for Nagpur Hub
+                            </div>
+                        </div>
                     </div>
 
                     <div className="glass" style={{ padding: '1.5rem' }}>
